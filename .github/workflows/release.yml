@@ -74,6 +74,39 @@ jobs:
           if (-not $report.ok) { throw "La vérification de l'application a échoué." }
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "Application Windows lancée : site en ligne chargé, cartes d'amorçage présentes, API joignable."
 
+      - name: Installer l'application et vérifier la version installée
+        shell: pwsh
+        run: |
+          $installer = Join-Path (Get-Location) "dist\Le-Studio-Setup.exe"
+          if (-not (Test-Path $installer)) { throw "Installateur introuvable : $installer" }
+          $install = Start-Process -FilePath $installer -ArgumentList "/S" -PassThru
+          if (-not $install.WaitForExit(120000)) {
+            Stop-Process -Id $install.Id -Force -ErrorAction SilentlyContinue
+            throw "L'installation silencieuse n'a pas terminé dans le délai imparti."
+          }
+          if ($install.ExitCode -ne 0) { throw "Échec de l'installation silencieuse (code $($install.ExitCode))." }
+          Start-Sleep -Seconds 3
+          Get-Process -Name "Le Studio" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          $installed = Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA "Programs") -Filter "Le Studio.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $installed) { throw "Application installée introuvable dans %LOCALAPPDATA%\Programs." }
+          Write-Host "Application installée : $($installed.FullName)"
+          $result = Join-Path (Get-Location) "smoke-installed-result.json"
+          $process = Start-Process -FilePath $installed.FullName -ArgumentList "--smoke-test=`"$result`"" -PassThru
+          $deadline = (Get-Date).AddSeconds(75)
+          while (-not (Test-Path $result) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+          if (-not (Test-Path $result)) {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+            throw "L'application installée n'a pas écrit son rapport de vérification."
+          }
+          $report = Get-Content $result -Raw | ConvertFrom-Json
+          $report | ConvertTo-Json -Depth 6
+          if (-not $report.ok) { throw "La vérification de l'application installée a échoué." }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $fileVersion = (Get-Item $installed.FullName).VersionInfo.ProductVersion
+          if ($fileVersion -notlike "$version*") { throw "Version installée inattendue : $fileVersion (attendu $version)." }
+          Get-Process -Name "Le Studio" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "Installateur NSIS exécuté : la version installée s'ouvre sur le site en ligne."
+
       - name: Lire les fichiers de version
         id: meta
         shell: pwsh
@@ -98,3 +131,103 @@ jobs:
           gh release upload $tag "dist\Le-Studio-Setup.exe" "dist\Le-Studio-Setup.exe.blockmap" "dist\latest.yml" --clobber
           if ($LASTEXITCODE -ne 0) { throw "Échec de l'envoi des fichiers sur la release." }
           gh release view $tag --json url,assets
+
+  verify-update:
+    name: Vérifier la mise à jour depuis la version précédente
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CURRENT_TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer la version précédente et vérifier la mise à jour
+        shell: pwsh
+        run: |
+          $current = [version]$env:CURRENT_TAG.TrimStart("v")
+          $releases = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" | ConvertFrom-Json
+          $candidates = @()
+          foreach ($release in $releases) {
+            if ($release.draft -or $release.prerelease) { continue }
+            if ($release.tag_name -eq $env:CURRENT_TAG) { continue }
+            $asset = @($release.assets) | Where-Object { $_.name -eq "Le-Studio-Setup.exe" } | Select-Object -First 1
+            if (-not $asset) { continue }
+            try { $version = [version]$release.tag_name.TrimStart("v") } catch { continue }
+            if ($version -lt $current) {
+              $candidates += [pscustomobject]@{ Tag = $release.tag_name; Version = $version }
+            }
+          }
+          $previous = $candidates | Sort-Object Version -Descending | Select-Object -First 1
+          if (-not $previous) {
+            Write-Host "Aucune version précédente avec installateur : vérification ignorée."
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "Pas de version précédente à mettre à jour."
+            exit 0
+          }
+
+          $previousVersion = $previous.Version.ToString()
+          $newVersion = $current.ToString()
+          Write-Host "Test de mise à jour : v$previousVersion -> v$newVersion"
+
+          $oldDir = Join-Path (Get-Location) "old-release"
+          New-Item -ItemType Directory -Force -Path $oldDir | Out-Null
+          gh release download $previous.Tag --repo $env:GITHUB_REPOSITORY --pattern "Le-Studio-Setup.exe" --dir $oldDir --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Téléchargement de l'ancien installateur impossible." }
+
+          $install = Start-Process -FilePath (Join-Path $oldDir "Le-Studio-Setup.exe") -ArgumentList "/S" -PassThru
+          if (-not $install.WaitForExit(120000)) {
+            Stop-Process -Id $install.Id -Force -ErrorAction SilentlyContinue
+            throw "L'installation de l'ancienne version n'a pas terminé dans le délai imparti."
+          }
+          if ($install.ExitCode -ne 0) { throw "Échec de l'installation de l'ancienne version (code $($install.ExitCode))." }
+          Start-Sleep -Seconds 3
+          Get-Process -Name "Le Studio" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+
+          $installed = Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA "Programs") -Filter "Le Studio.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $installed) { throw "Ancienne application installée introuvable." }
+          $installedExe = $installed.FullName
+
+          $installedVersion = (Get-Item $installedExe).VersionInfo.ProductVersion
+          Write-Host "Version installée avant mise à jour : $installedVersion"
+          if ($installedVersion -notlike "$previousVersion*") { throw "La version installée ($installedVersion) ne correspond pas à v$previousVersion." }
+
+          $result = Join-Path (Get-Location) "update-result.json"
+          $fullInstallTest = [version]$previousVersion -ge [version]"1.0.1"
+          if ($fullInstallTest) {
+            $argLine = "--smoke-update-install=`"$result`""
+          } else {
+            $argLine = "--smoke-update=`"$result`""
+          }
+          $process = Start-Process -FilePath $installedExe -ArgumentList $argLine -PassThru
+          $deadline = (Get-Date).AddSeconds(260)
+          while (-not (Test-Path $result) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 1000 }
+          if (-not (Test-Path $result)) {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+            throw "L'ancienne application n'a pas écrit son rapport de mise à jour."
+          }
+          $report = Get-Content $result -Raw | ConvertFrom-Json
+          $report | ConvertTo-Json -Depth 6
+          if (-not $report.ok) { throw "La détection ou le téléchargement de la mise à jour a échoué." }
+          if ($report.currentVersion -ne $previousVersion) { throw "Version de départ inattendue : $($report.currentVersion)." }
+          if ($report.availableVersion -ne $newVersion) { throw "Version téléchargée inattendue : $($report.availableVersion) (attendu $newVersion)." }
+
+          if ($fullInstallTest) {
+            $updated = $false
+            $updateDeadline = (Get-Date).AddSeconds(180)
+            while ((Get-Date) -lt $updateDeadline) {
+              Start-Sleep -Seconds 3
+              try {
+                $fileVersion = (Get-Item $installedExe).VersionInfo.ProductVersion
+                if ($fileVersion -like "$newVersion*") { $updated = $true; break }
+              } catch {}
+            }
+            if (-not $updated) { throw "L'installation automatique n'a pas remplacé l'application par la version v$newVersion." }
+            Write-Host "Mise à jour installée automatiquement : version $newVersion."
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "Mise à jour réelle vérifiée : l'application installée v$previousVersion a téléchargé, installé et relancé la version v$newVersion sans réinstallation manuelle."
+          } else {
+            Write-Host "Téléchargement de la version $newVersion vérifié depuis l'application installée v$previousVersion."
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "Mise à jour vérifiée : l'application installée v$previousVersion a détecté et téléchargé la version v$newVersion."
+          }
+          Get-Process -Name "Le Studio" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
