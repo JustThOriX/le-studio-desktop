@@ -135,7 +135,7 @@ function createWindow() {
     minWidth: 960,
     minHeight: 660,
     show: false,
-    backgroundColor: '#05090c',
+    backgroundColor: '#04070d',
     title: 'Le Studio — Poste de pilotage',
     icon: iconPathForWindow(),
     autoHideMenuBar: true,
@@ -201,7 +201,7 @@ function createSiteView() {
     }
   });
 
-  siteView.setBackgroundColor('#080d11');
+  siteView.setBackgroundColor('#04070d');
   siteView.setBounds({ x: 0, y: 0, width: 0, height: 0 });
   mainWindow.contentView.addChildView(siteView);
 
@@ -729,7 +729,7 @@ async function runSiteSmokeTest() {
           hasStudioBridge: Boolean(window.studio),
           greeting: greeting ? greeting.textContent : null,
           greetingFont: greeting ? getComputedStyle(greeting).fontFamily : null,
-          instrumentLoaded: document.fonts.check('32px "Instrument Serif"'),
+          rajdhaniLoaded: document.fonts.check('700 32px "Rajdhani"'),
           familjenLoaded: document.fonts.check('14px "Familjen Grotesk"'),
           status: document.getElementById('status-label') ? document.getElementById('status-label').textContent : null,
           veilHidden: document.getElementById('loading-veil') ? document.getElementById('loading-veil').hidden : null
@@ -778,7 +778,7 @@ async function runSiteSmokeTest() {
         shellProbe.title === 'Le Studio — Poste de pilotage' &&
         shellProbe.hasStudioBridge &&
         shellProbe.greeting === 'Bonjour, Boss' &&
-        shellProbe.instrumentLoaded &&
+        shellProbe.rajdhaniLoaded &&
         shellProbe.familjenLoaded &&
         shellProbe.status === 'En ligne' &&
         shellProbe.veilHidden === true

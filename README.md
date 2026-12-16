@@ -14,7 +14,7 @@ Conséquence : **chaque mise à jour du site est immédiatement dans l'applicati
 
 ## Ce que fait l'application
 
-- **Habillage Jarvis** : fond noir pétrole, disques et réacteurs lumineux animés (cyan et laiton), horloge et date, salutation « Bonjour, Boss », indicateur **En ligne / Hors ligne** et bouton **Actualiser**.
+- **Habillage Jarvis** : fond noir profond, disques et réacteurs lumineux animés bleu cyan, typographie technique (Rajdhani et Share Tech Mono), horloge et date, salutation « Bonjour, Boss », indicateur **En ligne / Hors ligne** et bouton **Actualiser**.
 - **Poste de pilotage au centre** : le site occupe toute la largeur disponible sous le bandeau. Toutes ses actions restent utilisables.
 - **Plein écran** : **F11** (ou le bouton dédié) pour entrer et sortir du plein écran ; **Échap** quitte aussi le plein écran. Aucune barre de menu classique : seuls le bandeau de l'application et la barre de titre Windows restent.
 - **Bouton Actualiser** : recharge la page du site (raccourci **F5** ou **Ctrl+R**).
@@ -117,11 +117,14 @@ desktop/
       ├─ styles.css             design sombre, réacteurs animés, adaptatif 960 → 1440 px et plus
       ├─ app.js                 horloge, états en ligne/hors ligne, mise à jour, réglages
       └─ fonts/
-         ├─ instrument-serif.woff2
-         └─ familjen-grotesk.woff2
+         ├─ familjen-grotesk.woff2
+         ├─ rajdhani-500.woff2
+         ├─ rajdhani-600.woff2
+         ├─ rajdhani-700.woff2
+         └─ share-tech-mono.woff2
 ```
 
-Le dépôt GitHub public ne versionne ni les deux fichiers de police binaires ni le fichier `package-lock.json` : le workflow télécharge les polices depuis le site du Studio et vérifie leur empreinte SHA-256 avant chaque construction. Dans le projet local, les polices sont déjà dans `desktop/src/renderer/fonts/` et le fichier `package-lock.json` est présent.
+Le dépôt GitHub public ne versionne ni les fichiers de police binaires ni le fichier `package-lock.json` : le workflow télécharge les polices depuis le site du Studio et vérifie leur empreinte SHA-256 avant chaque construction. Dans le projet local, les polices sont déjà dans `desktop/src/renderer/fonts/` et le fichier `package-lock.json` est présent.
 
 Points techniques :
 
