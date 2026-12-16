@@ -1,0 +1,100 @@
+name: Construire et publier Le Studio Windows
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Installateur Windows + vérification
+    runs-on: windows-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Installer les dépendances
+        run: npm install --no-audit --no-fund
+
+      - name: Récupérer les polices du Studio
+        shell: pwsh
+        run: |
+          $fonts = @{
+            "familjen-grotesk.woff2" = "414d5dfe5f3d02a327f99ad9121bd77ae931b5b754565578fb0ce4fede2de268"
+            "instrument-serif.woff2" = "5eb09b5ac0e28b67c2f041c8ba6d244604ca0c0980d65912ab2d47fed84ddc31"
+          }
+          New-Item -ItemType Directory -Force -Path "src\renderer\fonts" | Out-Null
+          foreach ($name in $fonts.Keys) {
+            $target = Join-Path "src\renderer\fonts" $name
+            if (-not (Test-Path $target)) {
+              Invoke-WebRequest -Uri "https://le-studio-lgk2jf.freebuff.site/fonts/$name" -OutFile $target
+            }
+            $hash = (Get-FileHash $target -Algorithm SHA256).Hash.ToLower()
+            if ($hash -ne $fonts[$name]) { throw "Empreinte inattendue pour $name ($hash)." }
+          }
+          Write-Host "Polices du Studio vérifiées (empreintes SHA-256)."
+
+      - name: Vérifier la syntaxe
+        run: npm run check
+
+      - name: Construire l'installateur Windows
+        run: npm run build:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Vérifier que l'application s'ouvre sur le site en ligne
+        shell: pwsh
+        run: |
+          $exe = Join-Path (Get-Location) "dist\win-unpacked\Le Studio.exe"
+          if (-not (Test-Path $exe)) { throw "Exécutable introuvable : $exe" }
+          $result = Join-Path (Get-Location) "smoke-result.json"
+          $process = Start-Process -FilePath $exe -ArgumentList "--smoke-test=`"$result`"" -PassThru
+          $deadline = (Get-Date).AddSeconds(75)
+          while (-not (Test-Path $result) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+          if (-not (Test-Path $result)) {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+            throw "L'application n'a pas écrit son rapport de vérification."
+          }
+          $report = Get-Content $result -Raw | ConvertFrom-Json
+          $report | ConvertTo-Json -Depth 6
+          if (-not $report.ok) { throw "La vérification de l'application a échoué." }
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "Application Windows lancée : site en ligne chargé, cartes d'amorçage présentes, API joignable."
+
+      - name: Lire les fichiers de version
+        id: meta
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Publier les fichiers sur la release GitHub
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.event.release.tag_name }}"
+          $expected = "v${{ steps.meta.outputs.version }}"
+          if ($tag -ne $expected) {
+            throw "Le tag de la release ($tag) ne correspond pas à la version de package.json ($expected)."
+          }
+          foreach ($file in @("dist\Le-Studio-Setup.exe", "dist\Le-Studio-Setup.exe.blockmap", "dist\latest.yml")) {
+            if (-not (Test-Path $file)) { throw "Fichier manquant : $file" }
+          }
+          gh release upload $tag "dist\Le-Studio-Setup.exe" "dist\Le-Studio-Setup.exe.blockmap" "dist\latest.yml" --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Échec de l'envoi des fichiers sur la release." }
+          gh release view $tag --json url,assets
