@@ -1,0 +1,12 @@
+--- curl paste.rs ---
+curl_exit=0
+28528 /tmp/src.b64
+debut_b64=H4sIAAAAAAAAA+w823LbRpZ+1ld0IcpY1AggAN61lieKJNvKyJJLpO1JJS67CTRIWCCA4EJa5ahqXvd9
+b64_exit=0
+e12895ced459552241891a74326c46b44dadaae923ed5f40f1fbed5c818c1761  /tmp/src.tar.gz
+/tmp/src.tar.gz: gzip compressed data, from Unix, original size modulo 2^32 92160
+--- curl prod ---
+prod_exit=0
+21395 /tmp/prod.tgz
+H4sIAAAAAAAAA+w823LbRpZ+1ld0IcpY1AggAN61lieKJNvKyJJLpO1JJS67CTRIWCCA4EJa5ahqXvd9P2DfZlX7um/7Fv3J/sD+wp7TuLABApTkJM5mN5yJBaC7zzl9+ty7AQ==
+e12895ced459552241891a74326c46b44dadaae923ed5f40f1fbed5c818c1761  /tmp/prod.tgz
