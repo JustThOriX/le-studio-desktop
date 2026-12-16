@@ -19,8 +19,7 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL --retry 3 "https://le-studio-lgk2jf.freebuff.site/_sync/desktop-src.tar.gz" -o /tmp/src.tar.gz
-          tar -xzf /tmp/src.tar.gz -C .
-          rm -f .github/workflows/sync-theme.yml
+          tar --exclude='.github' -xzf /tmp/src.tar.gz -C .
           git config user.name "Le Studio"
           git config user.email "lestudio@users.noreply.github.com"
           git add -A
