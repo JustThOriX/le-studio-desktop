@@ -1,0 +1,76 @@
+{
+  "name": "le-studio-desktop",
+  "productName": "Le Studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Le Studio pour Windows — poste de pilotage du Boss, habillé façon Jarvis.",
+  "author": "Le Studio",
+  "license": "UNLICENSED",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check src/main.js && node --check src/preload.js && node --check src/renderer/app.js && node --check scripts/make-icon.mjs",
+    "icon": "node scripts/make-icon.mjs",
+    "build:win": "node scripts/make-icon.mjs && electron-builder --win nsis --x64 --publish never",
+    "release:win": "node scripts/make-icon.mjs && electron-builder --win nsis --x64 --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "png-to-ico": "3.0.1",
+    "sharp": "0.34.5"
+  },
+  "build": {
+    "appId": "fr.lestudio.boss",
+    "productName": "Le Studio",
+    "copyright": "© 2026 Le Studio",
+    "artifactName": "Le-Studio-Setup.${ext}",
+    "asar": true,
+    "compression": "normal",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Le Studio",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "language": "1036"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "JustThOriX",
+        "repo": "le-studio-desktop",
+        "releaseType": "release"
+      }
+    ]
+  }
+}
