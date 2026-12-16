@@ -87,9 +87,16 @@ Le poste de développement de ce projet est Linux sans Wine : `electron-builder`
 
 1. installe les dépendances avec `npm install` (versions directes épinglées dans `package.json`) et vérifie la syntaxe ;
 2. construit `Le-Studio-Setup.exe` ;
-3. lance l'exécutable construit avec `--smoke-test=<fichier>` : l'application démarre, charge réellement le site en ligne dans sa vue applicative, attend l'affichage des cartes d'amorçage, vérifie que l'API des productions répond et que les boutons de décision sont présents, puis écrit un rapport JSON. Le workflow échoue si ce rapport n'est pas `ok`.
+3. lance l'exécutable construit avec `--smoke-test=<fichier>` : l'application démarre, charge réellement le site en ligne dans sa vue applicative, attend l'affichage des cartes d'amorçage, vérifie que l'API des productions répond et que les boutons de décision sont présents, puis écrit un rapport JSON. Le workflow échoue si ce rapport n'est pas `ok` ;
+4. installe l'installateur en silence (`Le-Studio-Setup.exe /S`) et refait cette vérification avec l'application installée.
 
-Un second mode `--smoke-update=<fichier>` existe pour vérifier qu'une application installée détecte et télécharge une version plus récente depuis GitHub Releases.
+Lors d'une release publiée, un second job (`verify-update`) installe automatiquement la release précédente, lance son application installée et vérifie qu'elle détecte et télécharge la nouvelle version. À partir de la version 1.0.1, le test va jusqu'au bout : l'application appelle l'installation automatique, puis le job contrôle que l'exécutable installé est bien passé à la nouvelle version.
+
+Modes de vérification intégrés à l'application :
+
+- `--smoke-test=<fichier>` : ouvre le poste de pilotage, vérifie la coque, les polices, le site en ligne, les cartes et l'API, puis écrit un rapport JSON et se ferme ;
+- `--smoke-update=<fichier>` : vérifie que l'application installée détecte et télécharge la dernière release, puis écrit un rapport et se ferme ;
+- `--smoke-update-install=<fichier>` : même chose, puis lance réellement l'installation silencieuse et le redémarrage.
 
 ## Architecture du code
 
