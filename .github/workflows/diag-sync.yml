@@ -1,0 +1,43 @@
+name: Diagnostic synchronisation
+
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Diagnostiquer
+        shell: bash
+        run: |
+          set +e
+          if [ -f diag-sync.txt ]; then echo "deja fait"; exit 0; fi
+          {
+            echo "--- curl paste.rs ---"
+            curl -fsSL "https://paste.rs/qTYbc" -o /tmp/src.b64
+            echo "curl_exit=$?"
+            wc -c /tmp/src.b64
+            echo "debut_b64=$(head -c 80 /tmp/src.b64)"
+            base64 -d /tmp/src.b64 > /tmp/src.tar.gz 2>/tmp/b64err
+            echo "b64_exit=$?"
+            cat /tmp/b64err
+            sha256sum /tmp/src.tar.gz
+            file /tmp/src.tar.gz
+            echo "--- curl prod ---"
+            curl -fsSL "https://le-studio-lgk2jf.freebuff.site/_sync/desktop-src.tar.gz" -o /tmp/prod.tgz
+            echo "prod_exit=$?"
+            wc -c /tmp/prod.tgz
+            head -c 100 /tmp/prod.tgz | base64 -w0
+            echo
+            sha256sum /tmp/prod.tgz
+          } > diag-sync.txt 2>&1
+          git config user.name "Le Studio"
+          git config user.email "lestudio@users.noreply.github.com"
+          git add diag-sync.txt
+          git commit -m "Diagnostic synchronisation"
+          git push origin HEAD:main
