@@ -18,7 +18,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL "https://le-studio-lgk2jf-preview.freebuff.site/_sync/desktop-src.tar.gz" -o /tmp/src.tar.gz
+          curl -fsSL "https://le-studio-lgk2jf.freebuff.site/_sync/desktop-src.tar.gz" -o /tmp/src.tar.gz
           echo "e12895ced459552241891a74326c46b44dadaae923ed5f40f1fbed5c818c1761  /tmp/src.tar.gz" | sha256sum -c -
           tar -xzf /tmp/src.tar.gz -C .
           rm -f .github/workflows/sync-theme.yml
