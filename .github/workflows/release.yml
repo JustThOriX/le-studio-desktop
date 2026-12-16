@@ -35,7 +35,10 @@ jobs:
         run: |
           $fonts = @{
             "familjen-grotesk.woff2" = "414d5dfe5f3d02a327f99ad9121bd77ae931b5b754565578fb0ce4fede2de268"
-            "instrument-serif.woff2" = "5eb09b5ac0e28b67c2f041c8ba6d244604ca0c0980d65912ab2d47fed84ddc31"
+            "rajdhani-500.woff2" = "23afdb9b5b89b878fab04d80cc30bf41bb4f3f7e8be88e5f16a7cc7671cdb2dc"
+            "rajdhani-600.woff2" = "433a7007e4747a02a790167a6efa2625855f013970ba49b9b739a5d3db8b2601"
+            "rajdhani-700.woff2" = "5b7e4a6f97163c2636724d4de90304fc895653dcfe64c67a7a22f26331ca5c5f"
+            "share-tech-mono.woff2" = "41e6b9f297f7d9a2df2aaa274092f76d2f72711a15ca455f7f4f4f92caf16b72"
           }
           New-Item -ItemType Directory -Force -Path "src\renderer\fonts" | Out-Null
           foreach ($name in $fonts.Keys) {
