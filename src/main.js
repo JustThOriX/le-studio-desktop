@@ -19,7 +19,7 @@ const PROBE_TIMEOUT_MS = 7000;
 const UPDATE_FIRST_DELAY_MS = 4000;
 const UPDATE_PERIOD_MS = 6 * 60 * 60 * 1000;
 const SMOKE_TIMEOUT_MS = 60000;
-const SMOKE_UPDATE_TIMEOUT_MS = 180000;
+const SMOKE_UPDATE_TIMEOUT_MS = 240000;
 
 function readArg(prefix) {
   const hit = process.argv.find((arg) => typeof arg === 'string' && arg.startsWith(prefix));
@@ -29,6 +29,8 @@ function readArg(prefix) {
 // Modes de vérification automatique (utilisés par l'intégration continue).
 const smokePath = readArg('--smoke-test=');
 const smokeUpdatePath = readArg('--smoke-update=');
+const smokeUpdateInstallPath = readArg('--smoke-update-install=');
+const updateSmokePath = smokeUpdatePath || smokeUpdateInstallPath;
 
 app.setName(APP_NAME);
 app.setAppUserModelId(APP_ID);
@@ -63,7 +65,7 @@ let updateChecking = false;
 let startupUpdateTimer = null;
 let periodicUpdateTimer = null;
 
-const gotSingleInstanceLock = smokePath || smokeUpdatePath ? true : app.requestSingleInstanceLock();
+const gotSingleInstanceLock = smokePath || updateSmokePath ? true : app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) {
   app.quit();
 } else {
@@ -246,7 +248,7 @@ function createSiteView() {
       probeFailures = 0;
       siteEverReady = true;
       setSiteState('online', false);
-      if (smokePath && !smokeUpdatePath) runSiteSmokeTest();
+      if (smokePath && !updateSmokePath) runSiteSmokeTest();
     } else if (siteStatus !== 'offline') {
       goOffline();
     }
@@ -647,7 +649,7 @@ async function checkForUpdates(manual) {
 function startUpdater() {
   setupUpdater();
 
-  const firstDelay = smokeUpdatePath ? 800 : UPDATE_FIRST_DELAY_MS;
+  const firstDelay = updateSmokePath ? 800 : UPDATE_FIRST_DELAY_MS;
   startupUpdateTimer = setTimeout(() => {
     startupUpdateTimer = null;
     checkForUpdates(false);
@@ -688,11 +690,11 @@ function armSmokeTimeout() {
     }, SMOKE_TIMEOUT_MS);
   }
 
-  if (smokeUpdatePath) {
+  if (updateSmokePath) {
     smokeTimer = setTimeout(() => {
       if (smokeDone) return;
       smokeDone = true;
-      writeJsonFile(smokeUpdatePath, {
+      writeJsonFile(updateSmokePath, {
         ok: false,
         error: 'timeout',
         currentVersion: app.getVersion(),
@@ -817,7 +819,7 @@ async function runSiteSmokeTest() {
 }
 
 function maybeFinishUpdateSmoke() {
-  if (!smokeUpdatePath || smokeDone) return;
+  if (!updateSmokePath || smokeDone) return;
 
   if (updateState.status === 'downloaded') {
     smokeDone = true;
@@ -825,14 +827,36 @@ function maybeFinishUpdateSmoke() {
       clearTimeout(smokeTimer);
       smokeTimer = null;
     }
-    writeJsonFile(smokeUpdatePath, {
+    writeJsonFile(updateSmokePath, {
       ok: true,
+      phase: smokeUpdateInstallPath ? 'downloaded-for-install' : 'downloaded',
       currentVersion: app.getVersion(),
       availableVersion: updateState.version,
       status: updateState.status,
       testedAt: new Date().toISOString()
     });
-    setTimeout(() => app.exit(0), 250);
+
+    if (smokeUpdateInstallPath) {
+      // Mode complet : l'application installe la mise à jour puis se relance.
+      setTimeout(() => {
+        isQuitting = true;
+        try {
+          autoUpdater.quitAndInstall(true, true);
+        } catch (error) {
+          isQuitting = false;
+          writeJsonFile(updateSmokePath, {
+            ok: false,
+            phase: 'install',
+            currentVersion: app.getVersion(),
+            availableVersion: updateState.version,
+            error: cleanError(error)
+          });
+          app.exit(3);
+        }
+      }, 600);
+    } else {
+      setTimeout(() => app.exit(0), 250);
+    }
     return;
   }
 
@@ -842,7 +866,7 @@ function maybeFinishUpdateSmoke() {
       clearTimeout(smokeTimer);
       smokeTimer = null;
     }
-    writeJsonFile(smokeUpdatePath, {
+    writeJsonFile(updateSmokePath, {
       ok: false,
       currentVersion: app.getVersion(),
       status: updateState.status,
@@ -858,7 +882,7 @@ function maybeFinishUpdateSmoke() {
       clearTimeout(smokeTimer);
       smokeTimer = null;
     }
-    writeJsonFile(smokeUpdatePath, {
+    writeJsonFile(updateSmokePath, {
       ok: false,
       error: 'not-available',
       currentVersion: app.getVersion(),
