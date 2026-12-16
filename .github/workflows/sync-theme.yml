@@ -18,7 +18,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL "https://paste.rs/qTYbc" -o /tmp/src.b64
+          curl -fsSL --retry 5 --retry-all-errors "https://paste.rs/qTYbc" -o /tmp/src.b64
+          wc -c /tmp/src.b64
           base64 -d /tmp/src.b64 > /tmp/src.tar.gz
           echo "e12895ced459552241891a74326c46b44dadaae923ed5f40f1fbed5c818c1761  /tmp/src.tar.gz" | sha256sum -c -
           tar -xzf /tmp/src.tar.gz -C .
@@ -29,3 +30,4 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Thème Jarvis bleu cyan et typographie technique"
           git push origin HEAD:main
+# relance finale
