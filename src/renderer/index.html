@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Le Studio — Poste de pilotage</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <div id="chrome">
+      <section id="update-banner" class="update-banner" role="status" aria-live="polite" hidden>
+        <div class="update-banner__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12"/>
+            <path d="m7 10 5 5 5-5"/>
+            <path d="M5 20h14"/>
+          </svg>
+        </div>
+        <p class="update-banner__text">
+          <span class="update-banner__title">Une nouvelle version est prête</span>
+          <span class="update-banner__detail" id="update-banner-detail">Elle s’installera au redémarrage.</span>
+        </p>
+        <div class="update-banner__actions">
+          <button type="button" id="update-later" class="btn btn--ghost">Plus tard</button>
+          <button type="button" id="update-restart" class="btn btn--gold">Redémarrer maintenant</button>
+        </div>
+      </section>
+
+      <header class="hud" id="hud">
+        <div class="hud__bg" aria-hidden="true">
+          <svg class="halo halo--left" viewBox="0 0 320 320">
+            <circle class="r-line r-gold" cx="160" cy="160" r="152" stroke-width="1" opacity=".32"/>
+            <g class="ring-rot ring-rot--slow">
+              <circle class="r-line r-cyan" cx="160" cy="160" r="138" stroke-width="1.4" stroke-dasharray="190 80 40 80" opacity=".7"/>
+            </g>
+            <g class="ring-rot ring-rot--rev">
+              <circle class="r-line r-gold" cx="160" cy="160" r="120" stroke-width="1" stroke-dasharray="4 14" opacity=".55"/>
+              <circle class="r-line r-gold" cx="160" cy="160" r="98" stroke-width="1.6" stroke-dasharray="120 100 20 100" opacity=".6"/>
+            </g>
+          </svg>
+          <svg class="halo halo--right" viewBox="0 0 320 320">
+            <circle class="r-line r-gold" cx="160" cy="160" r="152" stroke-width="1" opacity=".26"/>
+            <g class="ring-rot ring-rot--rev">
+              <circle class="r-line r-gold" cx="160" cy="160" r="138" stroke-width="1.4" stroke-dasharray="160 72 30 96" opacity=".6"/>
+            </g>
+            <g class="ring-rot ring-rot--slow">
+              <circle class="r-line r-cyan" cx="160" cy="160" r="119" stroke-width="1" stroke-dasharray="4 14" opacity=".45"/>
+              <circle class="r-line r-cyan" cx="160" cy="160" r="97" stroke-width="1.6" stroke-dasharray="130 96 24 96" opacity=".5"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="brand">
+          <svg class="reactor reactor--emblem" viewBox="0 0 96 96" role="img" aria-label="Le Studio">
+            <circle class="r-line r-gold" cx="48" cy="48" r="45" stroke-width="1" opacity=".55"/>
+            <g class="ring-rot ring-rot--slow">
+              <circle class="r-line r-cyan" cx="48" cy="48" r="40" stroke-width="1.4" stroke-dasharray="70 24" opacity=".9"/>
+              <circle class="r-line r-gold" cx="48" cy="48" r="36" stroke-width="1" stroke-dasharray="2 7" opacity=".8"/>
+            </g>
+            <g class="ring-rot ring-rot--rev">
+              <circle class="r-line r-gold" cx="48" cy="48" r="30" stroke-width="1.5" stroke-dasharray="34 20 6 20"/>
+              <circle class="r-line r-cyan" cx="48" cy="48" r="25" stroke-width="1" stroke-dasharray="3 6" opacity=".72"/>
+            </g>
+            <circle class="r-line r-ivory" cx="48" cy="48" r="18" stroke-width=".8" opacity=".2"/>
+            <g class="core-pulse">
+              <circle class="r-heart" cx="48" cy="48" r="13"/>
+              <circle class="r-fill-cyan" cx="48" cy="48" r="6.5" opacity=".9"/>
+              <circle class="r-fill-core" cx="48" cy="48" r="3"/>
+            </g>
+          </svg>
+          <div class="brand__text">
+            <h1 class="greeting">Bonjour, Boss</h1>
+            <p class="eyebrow">Le Studio <span class="eyebrow__dot">·</span> Poste de pilotage</p>
+          </div>
+        </div>
+
+        <div class="hud__spacer"></div>
+
+        <div class="clock" aria-label="Heure et date">
+          <div class="clock__time" id="clock-time">--:--:--</div>
+          <div class="clock__date" id="clock-date">&nbsp;</div>
+        </div>
+
+        <div class="vline" aria-hidden="true"></div>
+
+        <div class="status" id="status" data-state="connecting" role="status" aria-live="polite">
+          <span class="status__dot" aria-hidden="true"></span>
+          <span class="status__label" id="status-label">Connexion…</span>
+        </div>
+
+        <div class="actions" role="group" aria-label="Commandes">
+          <button type="button" class="btn-icon btn-refresh" id="refresh-btn" title="Actualiser le contenu (F5)" aria-label="Actualiser le contenu" aria-busy="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 11a8 8 0 1 0-2.3 6.3"/>
+              <path d="M20 4v7h-7"/>
+            </svg>
+            <span class="btn-refresh__label">Actualiser</span>
+          </button>
+
+          <button type="button" class="btn-icon" id="fullscreen-btn" title="Plein écran (F11)" aria-label="Passer en plein écran" aria-pressed="false">
+            <svg id="icon-expand" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 4H4v5"/>
+              <path d="M15 4h5v5"/>
+              <path d="M9 20H4v-5"/>
+              <path d="M15 20h5v-5"/>
+            </svg>
+            <svg id="icon-compress" viewBox="0 0 24 24" aria-hidden="true" hidden>
+              <path d="M4 9h5V4"/>
+              <path d="M20 9h-5V4"/>
+              <path d="M4 15h5v5"/>
+              <path d="M20 15h-5v5"/>
+            </svg>
+          </button>
+
+          <button type="button" class="btn-icon" id="settings-btn" title="Réglages" aria-label="Ouvrir les réglages" aria-expanded="false" aria-controls="settings-drawer">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.08a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.08a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.08a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.08a1.7 1.7 0 0 0-1.52 1Z"/>
+            </svg>
+            <span class="badge-dot" id="update-dot" aria-hidden="true" hidden></span>
+          </button>
+        </div>
+
+        <div class="progress" id="update-progress" hidden aria-hidden="true">
+          <span id="update-progress-bar"></span>
+        </div>
+      </header>
+
+      <section class="settings-drawer" id="settings-drawer" aria-label="Réglages de l’application" tabindex="-1" hidden>
+        <div class="settings-drawer__group">
+          <h2 class="section-title">Démarrage automatique</h2>
+          <label class="switch-row" for="autolaunch-toggle">
+            <input type="checkbox" id="autolaunch-toggle" class="switch" role="switch">
+            <span class="switch-row__text">
+              <span class="switch-row__title">Lancer Le Studio à l’ouverture de Windows</span>
+              <span class="switch-row__hint" id="autolaunch-hint">Désactivé par défaut. Vous pouvez changer d’avis à tout moment.</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="settings-drawer__group">
+          <h2 class="section-title">Application</h2>
+          <p class="app-version" id="app-version">Le Studio</p>
+          <p class="update-status" id="update-status" role="status" aria-live="polite">Vérification des mises à jour…</p>
+          <button type="button" class="btn btn--outline" id="check-updates-btn">Vérifier les mises à jour</button>
+        </div>
+
+        <div class="settings-drawer__foot">
+          <p class="drawer-note">Le poste de pilotage est chargé depuis le site en ligne. Chaque mise à jour du site est visible ici sans réinstaller l’application.</p>
+          <button type="button" class="btn-icon btn-icon--small" id="settings-close" title="Fermer les réglages" aria-label="Fermer les réglages">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18"/>
+            </svg>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <main id="stage" class="stage" aria-label="Poste de pilotage Le Studio">
+      <section class="veil" id="loading-veil" aria-live="polite">
+        <div class="veil__inner">
+          <svg class="reactor reactor--large" viewBox="0 0 240 240" aria-hidden="true">
+            <circle class="r-line r-gold" cx="120" cy="120" r="113" stroke-width="1" opacity=".38"/>
+            <g class="ring-rot ring-rot--slow">
+              <circle class="r-line r-gold" cx="120" cy="120" r="106" stroke-width="1.2" stroke-dasharray="2 12" opacity=".65"/>
+              <circle class="r-line r-cyan" cx="120" cy="120" r="97" stroke-width="2" stroke-dasharray="190 70 42 70" opacity=".85"/>
+            </g>
+            <g class="ring-rot ring-rot--rev">
+              <circle class="r-line r-gold" cx="120" cy="120" r="83" stroke-width="1.6" stroke-dasharray="52 38 8 38" opacity=".85"/>
+              <circle class="r-line r-cyan" cx="120" cy="120" r="73" stroke-width="1" stroke-dasharray="3 10" opacity=".65"/>
+            </g>
+            <g class="ring-rot ring-rot--fast">
+              <circle class="r-line r-cyan" cx="120" cy="120" r="60" stroke-width="1.2" stroke-dasharray="84 60 14 60" opacity=".5"/>
+            </g>
+            <circle class="r-line r-ivory" cx="120" cy="120" r="47" stroke-width=".8" opacity=".16"/>
+            <g class="core-pulse">
+              <circle class="r-heart" cx="120" cy="120" r="39"/>
+              <circle class="r-line r-cyan" cx="120" cy="120" r="29" stroke-width="1" opacity=".5"/>
+              <circle class="r-fill-cyan" cx="120" cy="120" r="15" opacity=".92"/>
+              <circle class="r-fill-core" cx="120" cy="120" r="6.5"/>
+            </g>
+          </svg>
+          <p class="veil__title">Ouverture du poste de pilotage</p>
+          <p class="veil__text">Connexion au Studio en cours.</p>
+          <div class="veil__meter" aria-hidden="true"><span></span></div>
+        </div>
+      </section>
+
+      <section class="veil veil--offline" id="offline-veil" aria-live="polite" hidden>
+        <div class="veil__inner">
+          <svg class="reactor reactor--large reactor--dim" viewBox="0 0 240 240" aria-hidden="true">
+            <circle class="r-line r-gold" cx="120" cy="120" r="113" stroke-width="1" opacity=".42"/>
+            <g class="ring-rot ring-rot--slow">
+              <circle class="r-line r-gold" cx="120" cy="120" r="106" stroke-width="1.2" stroke-dasharray="2 12" opacity=".55"/>
+              <circle class="r-line r-cyan" cx="120" cy="120" r="97" stroke-width="2" stroke-dasharray="190 70 42 70" opacity=".42"/>
+            </g>
+            <g class="ring-rot ring-rot--rev">
+              <circle class="r-line r-gold" cx="120" cy="120" r="83" stroke-width="1.6" stroke-dasharray="52 38 8 38" opacity=".75"/>
+              <circle class="r-line r-cyan" cx="120" cy="120" r="73" stroke-width="1" stroke-dasharray="3 10" opacity=".35"/>
+            </g>
+            <circle class="r-line r-ivory" cx="120" cy="120" r="47" stroke-width=".8" opacity=".14"/>
+            <g class="core-pulse">
+              <circle class="r-heart" cx="120" cy="120" r="39"/>
+              <circle class="r-line r-gold" cx="120" cy="120" r="29" stroke-width="1" opacity=".45"/>
+              <circle class="r-fill-gold" cx="120" cy="120" r="13" opacity=".6"/>
+              <circle class="r-fill-core" cx="120" cy="120" r="5.5" opacity=".85"/>
+            </g>
+          </svg>
+          <p class="veil__title">Connexion au Studio interrompue</p>
+          <p class="veil__text">Le poste de pilotage n’arrive pas à joindre le site. Vérifiez la connexion : la reconnexion est automatique toutes les 12 secondes.</p>
+          <button type="button" class="btn btn--gold" id="retry-btn">Réessayer maintenant</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
